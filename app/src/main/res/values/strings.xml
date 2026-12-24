@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">SLR Schematic</string>
+    <string name="header_title_brand">Sri Lanka Railways — Schematic CAD</string>
+    <string name="header_subtitle_brand">Color-Light &amp; Semaphore CAD</string>
+    <string name="export_button">Export</string>
+    <string name="undo_desc">Undo</string>
+    <string name="redo_desc">Redo</string>
+    <string name="inspector_empty">Tap any signal, free track, siding, platform, crossover, or hand note on the blueprint to rename, resize, or drag anywhere.</string>
+</resources>
