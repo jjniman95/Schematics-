@@ -1,0 +1,75 @@
+workflows:
+  android-debug:
+    name: Android Debug APK
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      java: 21
+    scripts:
+      - name: Prepare build prerequisites
+        script: |
+          set -euo pipefail
+          if [ ! -f .env.example ]; then
+            touch .env.example
+          fi
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+            else
+              keytool -genkeypair \
+                -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+          chmod +x ./gradlew
+      - name: Accept Android SDK licenses
+        script: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+      - name: Build Debug APK
+        script: |
+          ./gradlew :app:assembleDebug --stacktrace
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+
+  android-release:
+    name: Android Release APK & AAB
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      java: 21
+    scripts:
+      - name: Prepare build prerequisites
+        script: |
+          set -euo pipefail
+          if [ ! -f .env.example ]; then
+            touch .env.example
+          fi
+          if [ -z "${STORE_PASSWORD:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
+            echo "ERROR: Set STORE_PASSWORD and KEY_PASSWORD (and KEYSTORE_PATH pointing to your upload keystore) in Codemagic Environment variables."
+            exit 1
+          fi
+          if [ -n "${KEYSTORE_PATH:-}" ] && [ ! -f "$KEYSTORE_PATH" ]; then
+            echo "ERROR: Keystore file not found at KEYSTORE_PATH=$KEYSTORE_PATH"
+            exit 1
+          fi
+          if [ -z "${KEYSTORE_PATH:-}" ] && [ ! -f my-upload-key.jks ]; then
+            echo "ERROR: Set KEYSTORE_PATH in Codemagic Environment variables (default my-upload-key.jks not found)."
+            exit 1
+          fi
+          chmod +x ./gradlew
+      - name: Accept Android SDK licenses
+        script: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+      - name: Build Release APK and AAB
+        script: |
+          ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
+    artifacts:
+      - app/build/outputs/apk/release/*.apk
+      - app/build/outputs/bundle/release/*.aab
